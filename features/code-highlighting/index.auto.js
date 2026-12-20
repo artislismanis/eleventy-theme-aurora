@@ -9,8 +9,10 @@
  * Usage in front matter:
  *   ---
  *   title: My Post
- *   feature: code-highlighting
+ *   features: code-highlighting
  *   ---
+ *
+ * `features` takes a string or a list, e.g. `features: [back-to-top, code-highlighting]`.
  */
 import { init } from './index.js';
 

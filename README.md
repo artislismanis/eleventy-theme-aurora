@@ -56,7 +56,7 @@ Two self-contained, per-page opt-in features ship with the theme:
   numbers, and diff highlighting.
 - **back-to-top** — a floating button that smooth-scrolls to the top.
 
-Enable per page via front matter, e.g. `feature: code-highlighting`.
+Enable per page via front matter, e.g. `features: code-highlighting`. `features` takes a string or a list, e.g. `features: [back-to-top, code-highlighting]`.
 
 ## Documentation
 
