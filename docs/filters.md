@@ -10,13 +10,13 @@ from `overrides/lib/filters.mjs` (entries there win over the theme's).
 
 ## Escaping / security
 
-| Filter           | Signature               | Description                                                                                                              |
-| ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `escapeHtml`     | `str \| escapeHtml`     | Escape `& < > " '` for HTML text/attributes.                                                                             |
-| `escapeAttr`     | `str \| escapeAttr`     | Alias of `escapeHtml`, for attribute values.                                                                             |
-| `escapeCssValue` | `str \| escapeCssValue` | Strip characters that could break out of a CSS value (quotes, brackets, comments, `;`, `\`).                             |
-| `escapeJsString` | `str \| escapeJsString` | Escape a string for embedding inside a JS string literal.                                                                |
-| `safeUrl`        | `url \| safeUrl`        | Return the URL if its scheme is allowed (`http`, `https`, `mailto`, `tel`, or a relative `/ # ? .` path); otherwise `#`. |
+| Filter           | Signature               | Description                                                                                                                                                                            |
+| ---------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `escapeHtml`     | `str \| escapeHtml`     | Escape `& < > " '` for HTML text/attributes.                                                                                                                                           |
+| `escapeAttr`     | `str \| escapeAttr`     | Alias of `escapeHtml`, for attribute values.                                                                                                                                           |
+| `escapeCssValue` | `str \| escapeCssValue` | Strip characters that could break out of a CSS value (quotes, brackets, comments, `;`, `\`).                                                                                           |
+| `escapeJsString` | `str \| escapeJsString` | Escape a string for embedding inside a JS string literal.                                                                                                                              |
+| `safeUrl`        | `url \| safeUrl`        | Return the URL if its scheme is allowed (`http`, `https`, `mailto`, `tel`, or a relative `/ # ? .` path); otherwise `#`. Inside an attribute, pipe the result through `\| escapeAttr`. |
 
 ## Dates
 
