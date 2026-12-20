@@ -34,6 +34,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE: ${{ github.event.pull_request.base.ref }}
         run: |
           # Prints pass, fail or none once no other check is pending.
           wait_for_checks() {
@@ -63,10 +64,14 @@ jobs:
             esac
             gh pr merge "$PR" --squash --match-head-commit "$HEAD" && exit 0
             [ "$(gh pr view "$PR" --json mergeStateStatus --jq .mergeStateStatus)" = BEHIND ] || exit 1
-            # Another merge got in first. Dependabot refreshes its PRs after a
-            # merge by a person but not after one by this workflow, and a push
-            # with this token starts no CI, so do both here.
-            gh pr update-branch "$PR"
+            # Another merge got in first, and Dependabot leaves a PR that is only
+            # behind. The marker lets Dependabot still replace this commit.
+            if ! gh api "repos/$GH_REPO/merges" -f base="$BRANCH" -f head="$BASE" \
+              -f commit_message="Merge $BASE into $BRANCH [dependabot skip]" --silent; then
+              echo "::notice::This update conflicts, so it waits for Dependabot to rebase it."
+              exit 0
+            fi
+            # A push with this token starts no CI.
             sleep 10
             HEAD="$(gh pr view "$PR" --json headRefOid --jq .headRefOid)"
             gh workflow run ci.yml --ref "$BRANCH"
