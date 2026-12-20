@@ -21,7 +21,7 @@ jobs:
       pull-requests: write
       checks: read
       statuses: read
-      actions: read
+      actions: write # to start CI on a branch it has brought up to date
     steps:
       - id: update
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
@@ -33,22 +33,48 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE: ${{ github.event.pull_request.base.ref }}
         run: |
-          # GitHub lists a check only once its workflow has started.
-          sleep 60
-          while true; do
-            # Exits non-zero while a check is pending or failed, and prints the list either way.
-            checks="$(gh pr checks "$PR" --json bucket,name,workflow || true)"
-            others="$(jq --arg me "$GITHUB_WORKFLOW" '[.[] | select(.workflow != $me)]' <<<"${checks:-[]}")"
-            if jq -e 'any(.bucket == "fail" or .bucket == "cancel")' <<<"$others" >/dev/null; then
-              echo "::notice::A check failed, so this update waits for a person."
+          # Prints pass, fail or none once no other check is pending.
+          wait_for_checks() {
+            # GitHub lists a check only once its workflow has started.
+            sleep 60
+            while true; do
+              # Exits non-zero while a check is pending or failed, and prints the list either way.
+              checks="$(gh pr checks "$PR" --json bucket,name,workflow || true)"
+              others="$(jq --arg me "$GITHUB_WORKFLOW" '[.[] | select(.workflow != $me)]' <<<"${checks:-[]}")"
+              result="$(jq -r 'if any(.bucket == "fail" or .bucket == "cancel") then "fail"
+                elif any(.bucket == "pending") then "pending"
+                elif any(.bucket == "pass") then "pass" else "none" end' <<<"$others")"
+              [ "$result" = pending ] || break
+              sleep 30
+            done
+            echo "$result"
+          }
+
+          for _ in 1 2 3 4 5 6; do
+            case "$(wait_for_checks)" in
+              fail)
+                echo "::notice::A check failed, so this update waits for a person."
+                exit 0 ;;
+              none)
+                echo "::error::No check ran on this update, so it was not merged."
+                exit 1 ;;
+            esac
+            gh pr merge "$PR" --squash --match-head-commit "$HEAD" && exit 0
+            [ "$(gh pr view "$PR" --json mergeStateStatus --jq .mergeStateStatus)" = BEHIND ] || exit 1
+            # Another merge got in first, and Dependabot leaves a PR that is only
+            # behind. The marker lets Dependabot still replace this commit.
+            if ! gh api "repos/$GH_REPO/merges" -f base="$BRANCH" -f head="$BASE" \
+              -f commit_message="Merge $BASE into $BRANCH [dependabot skip]" --silent; then
+              echo "::notice::This update conflicts, so it waits for Dependabot to rebase it."
               exit 0
             fi
-            jq -e 'any(.bucket == "pending")' <<<"$others" >/dev/null || break
-            sleep 30
+            # A push with this token starts no CI.
+            sleep 10
+            HEAD="$(gh pr view "$PR" --json headRefOid --jq .headRefOid)"
+            gh workflow run ci.yml --ref "$BRANCH"
           done
-          if ! jq -e 'any(.bucket == "pass")' <<<"$others" >/dev/null; then
-            echo "::error::No check ran on this update, so it was not merged."
-            exit 1
-          fi
-          gh pr merge "$PR" --squash --match-head-commit "$HEAD"
+          echo "::error::Other merges kept getting in first, so this update was not merged."
+          exit 1
