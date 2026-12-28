@@ -18,12 +18,13 @@ by changing only the theme name in your Eleventy config.
 You need Node 22.12 or later. In your site folder:
 
 ```bash
+npm init -y
 npm pkg set type=module
 npm install @11ty/eleventy @11ty/eleventy-navigation @11ty/eleventy-plugin-syntaxhighlight @eleventy-plugin-themer/core eleventy-theme-aurora
 npm install -D @eleventy-plugin-themer/build-vite @11ty/eleventy-plugin-vite sass-embedded
 ```
 
-Run all three. The last one adds Vite, which builds the CSS and JS.
+Run all four. The last one adds Vite, which builds the CSS and JS.
 
 ## Usage
 

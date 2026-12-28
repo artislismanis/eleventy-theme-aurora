@@ -17,6 +17,10 @@ describe('README setup steps', () => {
     expect(readme).toContain('Node 22.12 or later');
   });
 
+  it('makes package.json before it sets the type', () => {
+    expect(readme).toMatch(/^npm init -y\nnpm pkg set type=module$/m);
+  });
+
   it.each([
     '@11ty/eleventy-navigation',
     '@11ty/eleventy-plugin-syntaxhighlight',
