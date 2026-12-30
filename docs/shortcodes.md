@@ -4,11 +4,31 @@ Aurora ships two kinds of Nunjucks shortcodes:
 
 - **Paired** (block) shortcodes wrap inner content between an opening and closing
   tag: `{% name %} … {% endname %}`.
-- **Simple** shortcodes take only keyword arguments: `{% name arg=value %}`.
+- **Simple** shortcodes have no closing tag: `{% name arg=value %}`.
 
 All arguments are keyword arguments. Multiple arguments are comma-separated:
 `{% hero title="Hi", align="center" %}`. Every interpolated value is HTML-escaped,
 and URLs pass through a scheme allowlist, so untrusted content is safe to pass.
+
+## Keyword arguments need Nunjucks
+
+Eleventy runs `.md` pages through Liquid by default. Liquid stops the build with
+`invalid syntax` on a keyword argument, in any shortcode here. Calls without
+arguments work as they are.
+
+For one page, turn on Nunjucks in its front matter:
+
+```yaml
+templateEngineOverride: njk,md
+```
+
+For every `.md` page, return this setting from your Eleventy config:
+
+```js
+return { dir, markdownTemplateEngine: 'njk' };
+```
+
+Either way, tags that only Liquid has stop working in those pages.
 
 ---
 
@@ -93,9 +113,13 @@ An action button for use inside `hero`.
 
 ## Post shortcodes (simple)
 
-These read the site's `posts` collection and the current page's data, so they can
-be dropped on any page. Cards render in a responsive grid (`.post-card`); an
-optional `display="list"` renders the same numbered list used on the home/archive.
+These read the site's `posts` collection and the current page's data. Cards render
+in a responsive grid (`.post-card`); an optional `display="list"` renders the same
+numbered list used on the home/archive.
+
+`{% latestPosts %}` and `{% relatedPosts %}` need no setup in a `.md` page. Each
+call below with an argument [needs Nunjucks](#keyword-arguments-need-nunjucks).
+Liquid hands a shortcode its own object, and the theme reads page data from it.
 
 Images: today `pinnedPost` takes an image via the `image` argument. `latestPosts`
 and `relatedPosts` cards are text-only unless a post declares an `image` (and
