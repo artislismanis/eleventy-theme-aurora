@@ -22,7 +22,7 @@ cp -r lib layouts styles scripts features public theme.json package.json "$F/nod
 echo '{"type":"module"}' > "$F/package.json"
 ```
 
-3. Write the config and one post. The config follows the usage in `README.md`, plus the two plugins it needs. Change the post to hold what your change touches.
+3. Write the config and one post. The config follows the usage in `README.md`, without the Vite build. Change the post to hold what your change touches.
 
 ```bash
 cat > "$F/eleventy.config.mjs" <<'EOF'
