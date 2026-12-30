@@ -15,15 +15,16 @@ by changing only the theme name in your Eleventy config.
 
 ## Installation
 
-```bash
-npm install @eleventy-plugin-themer/core eleventy-theme-aurora @11ty/eleventy-plugin-syntaxhighlight
-```
-
-With Vite build optimizations:
+You need Node 22.12 or later. In your site folder:
 
 ```bash
-npm install -D @eleventy-plugin-themer/build-vite @11ty/eleventy-plugin-vite
+npm init -y
+npm pkg set type=module
+npm install @11ty/eleventy @11ty/eleventy-navigation @11ty/eleventy-plugin-syntaxhighlight @eleventy-plugin-themer/core eleventy-theme-aurora
+npm install -D @eleventy-plugin-themer/build-vite @11ty/eleventy-plugin-vite sass-embedded
 ```
+
+Run all four. The last one adds Vite, which builds the CSS and JS.
 
 ## Usage
 
@@ -31,20 +32,59 @@ Point your themer config at this package instead of `theme-base`:
 
 ```js
 // eleventy.config.mjs
+import navigation from '@11ty/eleventy-navigation';
+import syntaxHighlight from '@11ty/eleventy-plugin-syntaxhighlight';
+import { eleventyPluginThemerVite } from '@eleventy-plugin-themer/build-vite';
 import { eleventyPluginThemer } from '@eleventy-plugin-themer/core';
 
 export default async function (eleventyConfig) {
+  const theme = 'eleventy-theme-aurora';
+  const projectRoot = import.meta.dirname;
+
+  eleventyConfig.addPlugin(navigation);
+  eleventyConfig.addPlugin(syntaxHighlight);
   const { dir } = await eleventyPluginThemer(eleventyConfig, {
-    theme: 'eleventy-theme-aurora',
-    projectRoot: import.meta.dirname,
+    theme,
+    projectRoot,
     input: 'content',
     output: '_site',
   });
-  return { dir };
+  eleventyConfig.addPlugin(eleventyPluginThemerVite, { theme, projectRoot });
+
+  return { dir, markdownTemplateEngine: 'njk' };
 }
 ```
 
-Everything else (overrides, `content/_data/theme.js`, features) works exactly as it
+Then add three files. Vite needs the script file, and an empty one is enough:
+
+```bash
+mkdir -p overrides/scripts content/_data
+touch overrides/scripts/main.js
+```
+
+The theme reads your site title from here:
+
+```js
+// content/_data/site.js
+export default {
+  title: 'My site',
+};
+```
+
+Save this first page, with a shortcode, as `content/index.md`:
+
+```markdown
+---
+layout: base.njk
+---
+
+{% hero title="Welcome", align="left" %}
+{% endhero %}
+```
+
+Then build the site with `npx eleventy`.
+
+Everything else (overrides, `theme.config.mjs`, features) works exactly as it
 does with theme-base — see the theme-base README for the full configuration,
 override, shortcode, and feature reference.
 
