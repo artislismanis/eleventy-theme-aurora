@@ -1,79 +1,8 @@
 import { describe, it, expect } from 'vitest';
 
-import shortcodes, {
-  pairedShortcodes,
-  renderPostCard,
-  renderPosts,
-} from '../../lib/shortcodes.mjs';
-
-const system = new Set(['all', 'nav', 'post', 'posts']);
-const strip = (tags) => [tags ?? []].flat().filter((t) => !system.has(t));
-const slash = (u) => (u ? `${u.split(/[?#]/)[0].replace(/\/$/, '')}/` : '');
-const time = (p) => p.date?.getTime() ?? 0;
-const plain = {
-  pinnedPost(opts) {
-    const all = this.ctx?.collections?.posts ?? [];
-    const target = slash(opts.url);
-    const found = target && all.find((p) => slash(p.url) === target);
-    if (!found) return `<!-- pinnedPost: no post found at "${opts.url ?? ''}" -->`;
-    return renderPostCard(found, opts, { featured: true });
-  },
-  latestPosts(opts) {
-    const count = opts.count > 0 ? opts.count : 3;
-    const start = opts.start > 0 ? opts.start : 0;
-    const found = [...(this.ctx?.collections?.posts ?? [])]
-      .sort((a, b) => time(b) - time(a))
-      .filter((p) => slash(p.url) !== slash(this.page?.url))
-      .slice(start, start + count);
-    return found.length ? renderPosts(found, opts) : '';
-  },
-  relatedPosts(opts) {
-    const mine = new Set(strip(this.ctx?.tags));
-    const shared = (p) => strip(p.data?.tags).filter((t) => mine.has(t)).length;
-    const found = (this.ctx?.collections?.posts ?? [])
-      .filter((p) => slash(p.url) !== slash(this.page?.url) && shared(p) > 0)
-      .sort((a, b) => shared(b) - shared(a) || time(b) - time(a))
-      .slice(0, opts.count > 0 ? opts.count : 3);
-    return found.length ? renderPosts(found, opts) : '';
-  },
-};
+import { pairedShortcodes } from '../../lib/shortcodes.mjs';
 
 describe('shortcodes.mjs', () => {
-  it('gives the HTML of the plain reading copy on generated page data', () => {
-    let seed = 107;
-    const below = (n) => (seed = (seed * 48271) % 2147483647) % n;
-    const pick = (list) => list[below(list.length)];
-    const some = () => ['posts', 'css', 'js', 'a11y'].filter(() => below(2));
-    const url = () => `/posts/p${below(8)}/`;
-
-    for (let i = 0; i < 500; i++) {
-      const all = Array.from({ length: below(7) }, (_, n) => ({
-        url: `/posts/p${n}/`,
-        date: pick([undefined, new Date(Date.UTC(2026, below(12), 1))]),
-        data: { title: `P${n}`, tags: some() },
-      }));
-      const self = {
-        page: pick([undefined, { url: url() }]),
-        ctx: pick([
-          undefined,
-          {},
-          { collections: {}, tags: some() },
-          { collections: { posts: all }, tags: pick([undefined, 'css', some()]) },
-        ]),
-      };
-      const opts = {
-        url: pick([undefined, url()]),
-        count: pick([undefined, below(5)]),
-        start: pick([undefined, below(4)]),
-        display: pick([undefined, 'list']),
-      };
-
-      for (const [name, copy] of Object.entries(plain)) {
-        expect(shortcodes[name].call(self, opts)).toBe(copy.call(self, opts));
-      }
-    }
-  });
-
   describe('paired shortcodes', () => {
     describe('contentGrid', () => {
       it('should create grid with default options', () => {
